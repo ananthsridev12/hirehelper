@@ -18,7 +18,11 @@ pluginManagement {
 
 plugins {
     id "dev.flutter.flutter-plugin-loader" version "1.0.0"
-    id "com.android.application" version "8.1.0" apply false
+    // 8.7.3, not the Flutter template's default 8.1.0 -- the Kotlin
+    // Gradle Plugin bump below (needed for firebase_auth) requires AGP
+    // 8.5.2+; the matching Gradle wrapper bump is in
+    // gradle/wrapper/gradle-wrapper.properties.
+    id "com.android.application" version "8.7.3" apply false
     // Not the Flutter template's default 1.8.22 -- firebase_auth's own
     // Android build needs a current Kotlin Gradle Plugin: 1.8.22 lacks
     // the compilerOptions() API its build.gradle calls, and the

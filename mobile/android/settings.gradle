@@ -19,7 +19,11 @@ pluginManagement {
 plugins {
     id "dev.flutter.flutter-plugin-loader" version "1.0.0"
     id "com.android.application" version "8.1.0" apply false
-    id "org.jetbrains.kotlin.android" version "1.8.22" apply false
+    // 2.1.0, not the Flutter template's default 1.8.22 -- firebase_auth's
+    // Android build.gradle uses a Kotlin Gradle Plugin API
+    // (KotlinAndroidProjectExtension.compilerOptions()) that only exists
+    // from 1.9.20 onwards.
+    id "org.jetbrains.kotlin.android" version "2.1.0" apply false
     // Only actually applied (in app/build.gradle) when a real
     // google-services.json is present -- see mobile/README.md "Setting
     // up phone login (Firebase)".

@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'api_client.dart';
+import 'firebase_phone_auth.dart';
 import 'widgets.dart';
 import 'screens/login_screen.dart';
 import 'screens/customer/customer_home_screen.dart';
-import 'screens/provider/provider_jobs_screen.dart';
 
 void main() {
   runApp(const HireHelperApp());
@@ -42,6 +42,10 @@ class _SplashScreenState extends State<SplashScreen> {
   }
 
   Future<void> _decide() async {
+    // Best-effort: without a real google-services.json this just leaves
+    // firebaseReady false, and phone login quietly stays unavailable.
+    await initFirebase();
+
     final api = ApiClient();
     await api.loadToken();
 
@@ -54,7 +58,12 @@ class _SplashScreenState extends State<SplashScreen> {
       final result = await api.get('/me');
       final role = result['user']['role'] as String;
       if (role == 'provider') {
-        _goTo(const ProviderJobsScreen());
+        // A provider account somehow holds a session here (e.g. this app
+        // was reinstalled over a provider login) -- this app is
+        // customers-only, so send them back to login with an explanation
+        // rather than showing a broken customer home screen.
+        await api.clearSession();
+        _goTo(const LoginScreen());
       } else {
         _goTo(const CustomerHomeScreen());
       }

@@ -25,6 +25,11 @@ ios/.symlinks/
 ios/Flutter/Flutter.framework
 ios/Flutter/Flutter.podspec
 
+# Firebase project config -- from your own Firebase project, never
+# committed (see README.md "Setting up phone login (Firebase)").
+android/app/google-services.json
+ios/Runner/GoogleService-Info.plist
+
 # IDE
 .idea/
 *.iml

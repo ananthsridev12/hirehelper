@@ -13,6 +13,16 @@ class User extends BaseModel
         return $this->findBy('email', $email);
     }
 
+    public function findByPhone(string $phone): ?array
+    {
+        return $this->findBy('phone', $phone);
+    }
+
+    public function findByFirebaseUid(string $uid): ?array
+    {
+        return $this->findBy('firebase_uid', $uid);
+    }
+
     public function verifyPassword(array $user, string $password): bool
     {
         return password_verify($password, $user['password_hash']);

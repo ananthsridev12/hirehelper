@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import '../api_client.dart';
 import '../widgets.dart';
 import '../screens/customer/customer_home_screen.dart';
-import '../screens/provider/provider_jobs_screen.dart';
+import 'phone_login_screen.dart';
 import 'register_screen.dart';
 
 class LoginScreen extends StatefulWidget {
@@ -27,13 +27,21 @@ class _LoginScreenState extends State<LoginScreen> {
         'device_label': 'flutter-app',
       });
       final user = result['user'] as Map<String, dynamic>;
+      if (user['role'] == 'provider') {
+        try {
+          await api.post('/logout');
+        } catch (_) {
+          // Best-effort -- we're discarding this session either way.
+        }
+        await api.clearSession();
+        if (mounted) {
+          showError(context, 'This app is for customers. Registered professionals should use the HireHelper Partner app instead.');
+        }
+        return;
+      }
       await api.saveSession(user, result['token'] as String);
       if (!mounted) return;
-      if (user['role'] == 'provider') {
-        Navigator.of(context).pushReplacement(MaterialPageRoute(builder: (_) => const ProviderJobsScreen()));
-      } else {
-        Navigator.of(context).pushReplacement(MaterialPageRoute(builder: (_) => const CustomerHomeScreen()));
-      }
+      Navigator.of(context).pushReplacement(MaterialPageRoute(builder: (_) => const CustomerHomeScreen()));
     } catch (e) {
       if (mounted) showError(context, e);
     } finally {
@@ -73,6 +81,13 @@ class _LoginScreenState extends State<LoginScreen> {
                 child: _loading
                     ? const SizedBox(height: 20, width: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
                     : const Text('Log in'),
+              ),
+              const SizedBox(height: 12),
+              OutlinedButton.icon(
+                onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const PhoneLoginScreen())),
+                icon: const Icon(Icons.sms_outlined),
+                label: const Text('Continue with phone'),
+                style: OutlinedButton.styleFrom(padding: const EdgeInsets.symmetric(vertical: 14)),
               ),
               const SizedBox(height: 16),
               TextButton(

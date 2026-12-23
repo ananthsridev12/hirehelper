@@ -30,4 +30,12 @@ return [
         'fcm_project_id' => '',
         'fcm_service_account_path' => '',
     ],
+    'firebase' => [
+        // The "Web API key" shown on your Firebase project's
+        // Project Settings > General page (NOT a service account key).
+        // Needed to verify phone-auth ID tokens from the mobile apps --
+        // see App\Core\FirebaseAuth. Leave blank to keep phone-OTP
+        // login/signup disabled (email+password keeps working either way).
+        'web_api_key' => '',
+    ],
 ];

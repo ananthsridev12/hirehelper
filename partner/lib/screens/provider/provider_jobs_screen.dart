@@ -3,7 +3,9 @@ import '../../api_client.dart';
 import '../../widgets.dart';
 import '../login_screen.dart';
 import '../notifications_screen.dart';
-import '../customer/booking_detail_screen.dart';
+import '../wallet_screen.dart';
+import '../support_screen.dart';
+import 'booking_detail_screen.dart';
 import 'provider_profile_screen.dart';
 
 class ProviderJobsScreen extends StatefulWidget {
@@ -16,6 +18,13 @@ class ProviderJobsScreen extends StatefulWidget {
 class _ProviderJobsScreenState extends State<ProviderJobsScreen> {
   bool? _available;
   bool _togglingAvailability = false;
+  String? _name;
+
+  @override
+  void initState() {
+    super.initState();
+    ApiClient().getName().then((n) => setState(() => _name = n));
+  }
 
   Future<void> _toggleAvailability() async {
     setState(() => _togglingAvailability = true);
@@ -46,16 +55,57 @@ class _ProviderJobsScreenState extends State<ProviderJobsScreen> {
         title: const Text('My Jobs'),
         actions: [
           IconButton(
-            icon: const Icon(Icons.person_outline),
-            tooltip: 'My profile',
-            onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const ProviderProfileScreen())),
-          ),
-          IconButton(
             icon: const Icon(Icons.notifications_outlined),
             onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const NotificationsScreen())),
           ),
-          IconButton(icon: const Icon(Icons.logout), onPressed: _logout),
         ],
+      ),
+      drawer: Drawer(
+        child: ListView(
+          padding: EdgeInsets.zero,
+          children: [
+            DrawerHeader(
+              decoration: const BoxDecoration(color: primaryColor),
+              child: Align(
+                alignment: Alignment.bottomLeft,
+                child: Text(_name ?? 'HireHelper Partner', style: const TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.bold)),
+              ),
+            ),
+            ListTile(
+              leading: const Icon(Icons.person_outline),
+              title: const Text('My profile'),
+              onTap: () {
+                Navigator.of(context).pop();
+                Navigator.of(context).push(MaterialPageRoute(builder: (_) => const ProviderProfileScreen()));
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.account_balance_wallet_outlined, color: accentColor),
+              title: const Text('Wallet & referrals'),
+              onTap: () {
+                Navigator.of(context).pop();
+                Navigator.of(context).push(MaterialPageRoute(builder: (_) => const WalletScreen()));
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.support_agent_outlined),
+              title: const Text('Help & support'),
+              onTap: () {
+                Navigator.of(context).pop();
+                Navigator.of(context).push(MaterialPageRoute(builder: (_) => const SupportScreen()));
+              },
+            ),
+            const Divider(),
+            ListTile(
+              leading: const Icon(Icons.logout, color: Colors.red),
+              title: const Text('Log out', style: TextStyle(color: Colors.red)),
+              onTap: () {
+                Navigator.of(context).pop();
+                _logout();
+              },
+            ),
+          ],
+        ),
       ),
       body: AsyncScreen<List<Map<String, dynamic>>>(
         load: () async {

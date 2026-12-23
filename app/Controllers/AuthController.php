@@ -61,6 +61,9 @@ class AuthController extends BaseController
         if (empty($errors) && $userModel->findByEmail($email)) {
             $errors[] = 'An account with that email already exists.';
         }
+        if (empty($errors) && $userModel->findByPhone($phone)) {
+            $errors[] = 'An account with that phone number already exists.';
+        }
 
         $referrer = null;
         if (empty($errors) && $old['referral_code'] !== '') {

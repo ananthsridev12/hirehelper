@@ -1,6 +1,4 @@
-import 'dart:async';
 import 'package:flutter/material.dart';
-import 'package:geolocator/geolocator.dart';
 import 'package:intl/intl.dart';
 import '../../api_client.dart';
 import '../../widgets.dart';
@@ -27,13 +25,10 @@ class _BookingDetailScreenState extends State<BookingDetailScreen> {
   Map<String, dynamic>? _review;
   List<Map<String, dynamic>> _messages = [];
   double? _distanceKm;
-  String? _role;
   bool _loading = true;
   bool _acting = false;
-  Timer? _locationTimer;
-  final _otpController = TextEditingController();
-  int _ratingInput = 5;
   final _commentController = TextEditingController();
+  int _ratingInput = 5;
   final _messageController = TextEditingController();
   DateTime? _rescheduleDate;
   String? _rescheduleSlot;
@@ -41,14 +36,7 @@ class _BookingDetailScreenState extends State<BookingDetailScreen> {
   @override
   void initState() {
     super.initState();
-    ApiClient().getRole().then((r) => setState(() => _role = r));
     _load();
-  }
-
-  @override
-  void dispose() {
-    _locationTimer?.cancel();
-    super.dispose();
   }
 
   Future<void> _load() async {
@@ -66,7 +54,6 @@ class _BookingDetailScreenState extends State<BookingDetailScreen> {
       if (['assigned', 'in_progress', 'completed'].contains(booking['status'])) {
         _loadMessages();
       }
-      _maybeStartLocationPings();
     } catch (e) {
       if (mounted) showError(context, e);
     } finally {
@@ -80,27 +67,6 @@ class _BookingDetailScreenState extends State<BookingDetailScreen> {
       if (mounted) setState(() => _messages = List<Map<String, dynamic>>.from(result['messages'] as List));
     } catch (_) {
       // Non-fatal -- the rest of the booking detail still renders.
-    }
-  }
-
-  void _maybeStartLocationPings() {
-    _locationTimer?.cancel();
-    if (_role != 'provider' || _booking?['status'] != 'in_progress') return;
-    _pingLocationOnce();
-    _locationTimer = Timer.periodic(const Duration(seconds: 45), (_) => _pingLocationOnce());
-  }
-
-  Future<void> _pingLocationOnce() async {
-    try {
-      final permission = await Geolocator.checkPermission();
-      if (permission == LocationPermission.denied) {
-        await Geolocator.requestPermission();
-      }
-      final position = await Geolocator.getCurrentPosition(desiredAccuracy: LocationAccuracy.medium);
-      await ApiClient().post('/provider/location-ping', {'lat': position.latitude, 'lng': position.longitude});
-    } catch (_) {
-      // Best-effort -- a missed ping just means the customer's distance
-      // reading is a little stale, nothing to surface to the provider.
     }
   }
 
@@ -186,8 +152,6 @@ class _BookingDetailScreenState extends State<BookingDetailScreen> {
     }
     final b = _booking!;
     final status = b['status'] as String;
-    final isCustomer = _role == 'customer';
-    final isProvider = _role == 'provider';
     final price = double.parse('${b['price']}');
     final discount = double.parse('${b['discount_amount'] ?? 0}');
 
@@ -223,7 +187,6 @@ class _BookingDetailScreenState extends State<BookingDetailScreen> {
               Text('${b['address_label']}\n${b['line1']}${(b['line2'] as String? ?? '').isNotEmpty ? ', ${b['line2']}' : ''}\n${b['city']}, ${b['state']} - ${b['pincode']}'),
             ]),
             SectionCard(title: 'People', children: [
-              _row('Customer', '${b['customer_name']} (${b['customer_phone']})'),
               _row('Professional', b['provider_name'] != null ? '${b['provider_name']} (${b['provider_phone']})' : 'Not yet assigned'),
             ]),
 
@@ -236,69 +199,34 @@ class _BookingDetailScreenState extends State<BookingDetailScreen> {
                 ]),
               ]),
 
-            if (isCustomer && status == 'assigned' && b['start_otp'] != null)
+            if (status == 'assigned' && b['start_otp'] != null)
               SectionCard(title: 'Your start code', highlight: true, children: [
                 const Text('Share this with your professional when they arrive.'),
                 const SizedBox(height: 8),
                 Text('${b['start_otp']}', style: const TextStyle(fontSize: 28, fontWeight: FontWeight.bold, letterSpacing: 4)),
               ]),
 
-            if (isCustomer && status == 'in_progress')
+            if (status == 'in_progress')
               SectionCard(title: 'Job in progress', children: [
                 Text(_distanceKm != null
                     ? 'Your professional is about ${_distanceKm!.toStringAsFixed(1)} km away.'
                     : 'Live distance will appear once your professional starts sharing location.'),
               ]),
 
-            if (isCustomer && ['pending', 'offered', 'assigned'].contains(status)) _buildRescheduleSection(b),
+            if (['pending', 'offered', 'assigned'].contains(status)) _buildRescheduleSection(b),
 
-            if (isProvider && status == 'offered')
-              Row(children: [
-                Expanded(child: _actionButton('Accept', primaryColor, () => _call(() => ApiClient().post('/provider/jobs/${b['id']}/accept'), successMessage: 'Job accepted.'))),
-                const SizedBox(width: 12),
-                Expanded(child: OutlinedButton(onPressed: _acting ? null : () => _call(() => ApiClient().post('/provider/jobs/${b['id']}/reject')), child: const Text('Decline'))),
-              ]),
+            if (status == 'completed') _buildReviewSection(b),
 
-            if (isProvider && status == 'assigned') ...[
-              SectionCard(title: 'Start the job', children: [
-                const Text('Ask the customer for their start code.'),
-                const SizedBox(height: 8),
-                TextField(
-                  controller: _otpController,
-                  keyboardType: TextInputType.number,
-                  maxLength: 4,
-                  decoration: const InputDecoration(labelText: 'Start code', border: OutlineInputBorder()),
-                ),
-                const SizedBox(height: 12),
-                _actionButton('Start Job', primaryColor, () => _call(
-                      () => ApiClient().post('/provider/jobs/${b['id']}/start', {'start_otp': _otpController.text.trim()}),
-                      successMessage: 'Job started.',
-                    )),
-              ]),
-              OutlinedButton.icon(
-                onPressed: _acting ? null : () => _call(() => ApiClient().post('/provider/jobs/${b['id']}/notify-delay'), successMessage: 'Customer notified.'),
-                icon: const Icon(Icons.schedule),
-                label: const Text('Running late? Notify customer'),
+            if (['assigned', 'in_progress', 'completed'].contains(status)) _buildChatSection(),
+
+            Padding(
+              padding: const EdgeInsets.only(top: 4, bottom: 16),
+              child: OutlinedButton.icon(
+                onPressed: _reportIssue,
+                icon: const Icon(Icons.flag_outlined),
+                label: const Text('Having a problem with this booking?'),
               ),
-              const SizedBox(height: 16),
-            ],
-
-            if (isProvider && status == 'in_progress')
-              _actionButton('Mark Completed', primaryColor, () => _call(() => ApiClient().post('/provider/jobs/${b['id']}/complete'), successMessage: 'Job marked complete.')),
-
-            if (isCustomer && status == 'completed') _buildReviewSection(b),
-
-            if (['assigned', 'in_progress', 'completed'].contains(status) && (isCustomer || isProvider)) _buildChatSection(),
-
-            if (isCustomer)
-              Padding(
-                padding: const EdgeInsets.only(top: 4, bottom: 16),
-                child: OutlinedButton.icon(
-                  onPressed: _reportIssue,
-                  icon: const Icon(Icons.flag_outlined),
-                  label: const Text('Having a problem with this booking?'),
-                ),
-              ),
+            ),
           ],
         ),
       ),
@@ -400,7 +328,7 @@ class _BookingDetailScreenState extends State<BookingDetailScreen> {
         const Padding(padding: EdgeInsets.symmetric(vertical: 8), child: Text('No messages yet. Say hello!', style: TextStyle(color: Colors.grey)))
       else
         ..._messages.map((m) {
-          final mine = (m['sender_role'] as String?) == _role;
+          final mine = (m['sender_role'] as String?) == 'customer';
           return Align(
             alignment: mine ? Alignment.centerRight : Alignment.centerLeft,
             child: Container(

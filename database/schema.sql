@@ -14,6 +14,7 @@ CREATE TABLE IF NOT EXISTS users (
     name VARCHAR(120) NOT NULL,
     email VARCHAR(180) NOT NULL,
     phone VARCHAR(20) NOT NULL,
+    firebase_uid VARCHAR(128) NULL,
     password_hash VARCHAR(255) NOT NULL,
     role ENUM('customer', 'provider', 'admin') NOT NULL DEFAULT 'customer',
     status ENUM('active', 'suspended') NOT NULL DEFAULT 'active',
@@ -23,6 +24,8 @@ CREATE TABLE IF NOT EXISTS users (
     created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     PRIMARY KEY (id),
     UNIQUE KEY uq_users_email (email),
+    UNIQUE KEY uq_users_phone (phone),
+    UNIQUE KEY uq_users_firebase_uid (firebase_uid),
     UNIQUE KEY uq_users_referral_code (referral_code),
     CONSTRAINT fk_users_referred_by FOREIGN KEY (referred_by) REFERENCES users(id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

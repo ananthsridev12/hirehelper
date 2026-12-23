@@ -116,6 +116,7 @@ $router->post('/admin/support/{id}/resolve', [AdminSupportController::class, 're
 // ---------------------------------------------------------------------
 $router->post('/api/v1/register', [ApiAuthController::class, 'register']);
 $router->post('/api/v1/login', [ApiAuthController::class, 'login']);
+$router->post('/api/v1/phone-verify', [ApiAuthController::class, 'phoneVerify']);
 $router->post('/api/v1/logout', [ApiAuthController::class, 'logout']);
 $router->get('/api/v1/me', [ApiAuthController::class, 'me']);
 

@@ -22,8 +22,14 @@ in-app notification feed for every status change.
 **Also in this repo:**
 - A JSON API under `/api/v1` (`app/Controllers/Api/*`) with bearer-token
   auth, mirroring the website's booking flow for a mobile client.
-- `mobile/` — a Flutter app (customer + provider, one codebase) that
-  consumes that API. See `mobile/README.md` for setup.
+- `mobile/` — the customer-facing Flutter app, consuming that API. See
+  `mobile/README.md` for setup.
+- `partner/` — a separate Flutter app for registered professionals
+  (electricians, plumbers, etc.) -- its own package/bundle ID, its own
+  Play Store listing, same backend. See `partner/README.md`.
+- Phone-OTP login/signup (Firebase Phone Auth) as an alternative to
+  email+password in both apps -- see either app's README, "Setting up
+  phone login (Firebase)".
 
 ## Local development
 

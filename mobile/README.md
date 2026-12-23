@@ -1,8 +1,10 @@
 # HireHelper mobile app
 
-A single Flutter app for both customers and professionals -- the home
-screen branches by role after login, the same way the website does.
-Talks to the JSON API under `/api/v1` on the same backend as the website
+The customer-facing Flutter app -- browse categories, book a service,
+track and pay for it. Registered professionals (electricians, plumbers,
+etc.) use the separate `partner/` app at the repo root instead; see its
+README for why this is two apps rather than one. Talks to the JSON API
+under `/api/v1` on the same backend as the website
 (`app/Controllers/Api/*` in the repo root) -- same database, same
 business rules, just a different front door with token auth instead of
 browser sessions.
@@ -156,6 +158,44 @@ Before uploading to Play Console, you still separately need:
 None of those three are something this repo or I can do for you -- they
 require your own Google account, business details, and design assets.
 
+## Setting up phone login (Firebase)
+
+Email+password login/registration always works. Phone-OTP login
+(`lib/firebase_phone_auth.dart`, `lib/screens/phone_login_screen.dart`,
+backend at `app/Core/FirebaseAuth.php` + `Api\AuthController::phoneVerify`)
+is optional and quietly disables itself (the "Continue with phone" screen
+just shows a message instead of a form) until you set it up:
+
+1. **Create a Firebase project** at https://console.firebase.google.com
+   (free to create) and **upgrade it to the Blaze plan** -- Phone Auth
+   doesn't send real SMS on the free Spark plan, even though Blaze is
+   still pay-as-you-go and phone verification has its own free monthly
+   quota on top of that.
+2. In Authentication -> Sign-in method, enable **Phone**.
+3. In Project Settings -> General -> Your apps, add an Android app with
+   package name `com.easi7.hirehelper` (and an iOS app with bundle ID
+   `com.easi7.hirehelper` if you're building for iOS). You'll also need
+   to add your debug/release keystore's SHA-1 and SHA-256 fingerprints
+   here (`keytool -list -v -keystore ...`) -- Phone Auth on Android
+   verifies against these.
+4. Download the generated **`google-services.json`** and place it at
+   `android/app/google-services.json` (for iOS, `GoogleService-Info.plist`
+   at `ios/Runner/GoogleService-Info.plist`, added to the Xcode project
+   via Xcode itself so it's bundled). Both are gitignored -- this repo
+   and I never hold or generate these for you, since they're your own
+   project's credentials.
+5. Copy the **Web API key** shown on that same Project Settings page
+   into `config/config.php`'s `firebase.web_api_key` on the *backend*
+   (not this app) -- that's what `App\Core\FirebaseAuth` uses to verify
+   ID tokens server-side. See `config/config.sample.php`.
+6. Rebuild the app (`flutter run`, or a fresh CI build). `firebaseReady`
+   flips to true once `Firebase.initializeApp()` succeeds, and "Continue
+   with phone" starts working.
+
+Without a `google-services.json`, the app (including CI builds) still
+builds and runs fine -- `android/app/build.gradle` only applies the
+`google-services` Gradle plugin when that file exists.
+
 ## Push notifications (not wired up yet)
 
 The in-app notification feed (bell icon, `/api/v1/notifications`) works
@@ -170,15 +210,16 @@ with the token from the `firebase_messaging` package once you add it).
 
 ```
 lib/
-  config.dart          API base URL
-  api_client.dart       Bearer-token HTTP client (singleton, holds the
-                         logged-in session in memory + shared_preferences)
-  widgets.dart          Shared bits: status badges, loading/error wrapper
-  main.dart             Splash screen, routes to login or home by role
+  config.dart            API base URL
+  api_client.dart        Bearer-token HTTP client (singleton, holds the
+                          logged-in session in memory + shared_preferences)
+  firebase_phone_auth.dart  Optional phone-OTP login (see above)
+  widgets.dart            Shared bits: status badges, loading/error wrapper
+  main.dart               Splash screen, routes to login or home
   screens/
-    login_screen.dart, register_screen.dart
-    addresses_screen.dart       GPS capture + manual entry, shared by both roles
-    notifications_screen.dart   Shared by both roles
+    login_screen.dart, register_screen.dart, phone_login_screen.dart
+    addresses_screen.dart       GPS capture + manual entry
+    notifications_screen.dart
+    wallet_screen.dart, support_screen.dart
     customer/            Browse categories, book, track, review
-    provider/            Job list, availability toggle
 ```

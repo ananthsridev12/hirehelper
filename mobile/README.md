@@ -76,18 +76,74 @@ drop a `GoogleMap` widget into the "Job in progress" section of
 `booking_detail_screen.dart` using the address's `lat`/`lng` and the
 `distance_km` response already being fetched there.
 
-## Building a release
+## Building a release APK automatically (GitHub Actions)
+
+`.github/workflows/android-build.yml` builds a real, installable Android
+APK (and an `.aab` for the Play Store) on every push that touches
+`mobile/**`, and on demand from the Actions tab ("Run workflow"). You
+don't need Android Studio or a local SDK for this -- GitHub's runner has
+both. Download the result from the workflow run's "Artifacts" section
+(`hirehelper-release-apk`), or, when the build was triggered by pushing a
+tag like `android-v1.0.0`, from that tag's GitHub Release.
+
+Without any secrets configured, it still builds and signs with Flutter's
+debug key -- installable on a device for testing, but **not** acceptable
+for the Play Store (Google requires every release to be signed with the
+same key every time, and the debug key isn't private to you). To get a
+real, Play-Store-ready signed APK, add four repository secrets once:
+
+### Signing Android releases in CI
+
+1. **Generate a keystore** (do this once, on your own machine, and back
+   the resulting file up somewhere safe -- losing it means you can never
+   publish an update to an app already on the Play Store under the same
+   package name):
+   ```bash
+   keytool -genkey -v -keystore hirehelper-release.jks \
+     -keyalg RSA -keysize 2048 -validity 10000 -alias hirehelper
+   ```
+   It'll ask for a keystore password, your name/org details, and a key
+   password (you can reuse the keystore password for both).
+
+2. **Base64-encode it** so it can travel as a text secret:
+   ```bash
+   base64 -i hirehelper-release.jks | tr -d '\n' > hirehelper-release.b64
+   ```
+
+3. **Add four secrets** at `github.com/<your-org>/<repo>/settings/secrets/actions`:
+   | Secret name | Value |
+   |---|---|
+   | `ANDROID_KEYSTORE_BASE64` | the entire contents of `hirehelper-release.b64` |
+   | `ANDROID_KEYSTORE_PASSWORD` | the keystore password from step 1 |
+   | `ANDROID_KEY_ALIAS` | `hirehelper` (or whatever alias you used) |
+   | `ANDROID_KEY_PASSWORD` | the key password from step 1 |
+
+4. Re-run the workflow (push again, or "Run workflow" manually). The
+   APK/AAB it produces is now signed with your real release key.
+
+This repo and I never generate or hold that keystore for you -- it's
+your production signing identity, so it has to come from your own
+machine and your own GitHub secrets, not committed to git or pasted into
+chat.
+
+### Building locally instead
 
 ```bash
-flutter build appbundle --release
+flutter build apk --release       # a single installable .apk
+flutter build appbundle --release # .aab, for Play Console upload
 ```
 
-Before uploading to Play Console, you still need, separately from this
-app:
+This picks up the same `android/key.properties` + keystore if you create
+one locally (same format as the CI secrets above, as a file instead):
+```
+storeFile=/absolute/path/to/hirehelper-release.jks
+storePassword=...
+keyAlias=hirehelper
+keyPassword=...
+```
 
-- **A signing key** (`android/key.properties` + a `.jks` keystore --
-  `flutter build` won't make one for you; see Flutter's own
-  ["Build and release" guide](https://docs.flutter.dev/deployment/android)).
+Before uploading to Play Console, you still separately need:
+
 - **A Play Console developer account** (one-time $25 fee, Google's own
   signup flow).
 - **App icon and screenshots** for the store listing.
@@ -97,9 +153,8 @@ app:
   Edit the bracketed placeholders in `app/Views/pages/privacy.php` and
   `terms.php` in the repo root with your real business details first.
 
-None of those four are something this repo or I can do for you --
-they require your own Google account, business details, and design
-assets.
+None of those three are something this repo or I can do for you -- they
+require your own Google account, business details, and design assets.
 
 ## Push notifications (not wired up yet)
 

@@ -18,6 +18,8 @@ android/.gradle/
 android/app/build/
 android/local.properties
 android/key.properties
+android/app/*.keystore
+android/app/*.jks
 ios/Pods/
 ios/.symlinks/
 ios/Flutter/Flutter.framework

@@ -45,10 +45,10 @@ android {
         applicationId = "com.easi7.hirehelper"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
-        // minSdk 23, not flutter.minSdkVersion (21) -- firebase_auth's
+        // minSdk 24, not flutter.minSdkVersion (21) -- firebase_auth's
         // Android library requires it even when phone login isn't
         // configured (see firebase_phone_auth.dart).
-        minSdk = 23
+        minSdk = 24
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode
         versionName = flutter.versionName
